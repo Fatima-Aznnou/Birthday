@@ -498,7 +498,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* ---------- music box "Happy Birthday" ---------- */
-let audio = null, master = null, muted = false, loopTimer = null;
+let audio = null, master = null, muted = false;
 const F = { F2: 87.3, G2: 98, C3: 130.8, G4: 392, A4: 440, B4: 493.9, C5: 523.3, D5: 587.3, E5: 659.3, F5: 698.5, G5: 784 };
 const SONG = [
   ['G4', .75], ['G4', .25], ['A4', 1], ['G4', 1], ['C5', 1], ['B4', 2],
@@ -518,34 +518,71 @@ function tone(freq, time, len, vol, type = 'sine') {
   o.connect(g); g.connect(master);
   o.start(time); o.stop(time + len + 0.05);
 }
-function playSong() {
-  if (!audio) return;
-  clearTimeout(loopTimer);
-  const t0 = audio.currentTime + 0.1;
-  let time = t0;
-  for (const [n, d] of SONG) {
-    const len = Math.max(0.7, d * BEAT * 1.7);
-    tone(F[n], time, len, 0.5);
-    tone(F[n] * 2, time, len * 0.6, 0.12);
-    tone(F[n] * 3, time, len * 0.3, 0.04);
+/* The song is rendered once into a WAV file and played by a normal <audio> element:
+   iPhones mute Web Audio when the ringer switch is on silent, but not an <audio> element. */
+const SONG_START = 3.1;   // the 3-2-1 ticks come first, then the song
+function buildSongWav() {
+  const sr = 22050;
+  const total = SONG_START + SONG_BEATS * BEAT + 2.5;
+  const n = Math.ceil(total * sr), buf = new Float32Array(n);
+  function add(freq, t0, len, vol, harm) {
+    const s0 = Math.floor(t0 * sr), cnt = Math.floor(len * sr);
+    for (let i = 0; i < cnt && s0 + i < n; i++) {
+      const t = i / sr, env = Math.min(1, t / 0.01) * Math.exp(-t * 4 / len);
+      let v = 0;
+      for (let k = 0; k < harm.length; k++) v += harm[k][1] * Math.sin(6.283185307 * freq * harm[k][0] * t);
+      buf[s0 + i] += vol * env * v;
+    }
+  }
+  const tick = [[1, 1], [2, .2]];
+  add(523.3, 0, .35, .5, tick); add(523.3, 1, .35, .5, tick); add(784, 2, .45, .5, tick);
+  let time = SONG_START;
+  for (const [nt, d] of SONG) {
+    add(F[nt], time, Math.max(.7, d * BEAT * 1.7), .5, [[1, 1], [2, .25], [3, .08]]);
     time += d * BEAT;
   }
-  for (const [b, n] of BASS) tone(F[n], t0 + b * BEAT, BEAT * 2.6, 0.22, 'triangle');
-  loopTimer = setTimeout(playSong, (SONG_BEATS + 3) * BEAT * 1000);
+  for (const [b, nt] of BASS) add(F[nt], SONG_START + b * BEAT, BEAT * 2.6, .3, [[1, 1], [2, .15], [3, .05]]);
+  let peak = 0;
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(buf[i]));
+  const gain = 0.85 / (peak || 1);
+  const ab = new ArrayBuffer(44 + n * 2), dv = new DataView(ab);
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  str(36, 'data'); dv.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i] * gain)) * 32767, true);
+  // data: URL (works on older iPhones, where blob: audio can fail)
+  const bytes = new Uint8Array(ab);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return 'data:audio/wav;base64,' + btoa(bin);
+}
+let music = null;
+try {
+  music = new Audio(buildSongWav());
+  music.preload = 'auto';
+  music.setAttribute('playsinline', '');
+  music.addEventListener('ended', () => {     // loop the song (without the 3-2-1)
+    music.currentTime = SONG_START - 0.1;
+    const p = music.play(); if (p && p.catch) p.catch(() => {});
+  });
+} catch (e) { music = null; }
+function playMusic(from) {
+  if (!music) return;
+  try {
+    music.currentTime = from;
+    const p = music.play(); if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
 }
 function startAudio() {
-  // iPhone: let the music play even when the ringer switch is on silent
+  playMusic(0);           // must run inside the tap itself
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-  try {
-    const unlock = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
-    unlock.setAttribute('playsinline', '');
-    const p = unlock.play(); if (p && p.catch) p.catch(() => {});
-  } catch (e) {}
   try {
     audio = new (window.AudioContext || window.webkitAudioContext)();
     master = audio.createGain(); master.gain.value = 0.22; master.connect(audio.destination);
     audio.resume();
-  } catch (e) { document.getElementById('mute').hidden = true; }
+  } catch (e) { audio = null; }
 }
 function chime() {
   if (!audio || muted) return;
@@ -567,14 +604,12 @@ function openGift() {
     if (n === 0) return reveal();
     num.textContent = n;
     restart(num, 'pop'); restart(ring, 'run');
-    try { if (audio && !muted) tone(n === 1 ? 784 : 523.3, audio.currentTime, 0.35, 0.35); } catch (e) {}
     n--;
     setTimeout(tick, 1000);
   })();
 }
 function reveal() {
   cover.classList.add('open');
-  try { playSong(); } catch (e) {}
   burst(W / 2, H * 0.45);
   start = performance.now();
   document.body.classList.add('live');
@@ -628,9 +663,9 @@ cv.addEventListener('pointerdown', e => {
 
 const muteBtn = document.getElementById('mute');
 muteBtn.addEventListener('click', () => {
-  if (!master) return;
   muted = !muted;
-  master.gain.value = muted ? 0 : 0.22;
+  if (music) music.muted = muted;
+  if (master) master.gain.value = muted ? 0 : 0.22;
   muteBtn.classList.toggle('off', muted);
   muteBtn.setAttribute('aria-label', muted ? 'Turn music on' : 'Turn music off');
 });
@@ -647,7 +682,7 @@ card.addEventListener('click', e => { if (e.target === card) showCard(false); })
 addEventListener('keydown', e => { if (e.key === 'Escape') showCard(false); });
 document.getElementById('again').addEventListener('click', () => {
   if (muted) muteBtn.click();
-  playSong();
+  playMusic(SONG_START - 0.1);
 });
 })();
 </script>
