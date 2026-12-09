@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Make a Wish</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --burgundy-dark: #1c030b;
+    --burgundy: #5a0c1f;
+    --burgundy-light: #861732;
+    --gold: #e9c98a;
+    --cream: #fff4ea;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    overflow: hidden;
+    font-family: 'Playfair Display', Georgia, serif;
+    color: var(--cream);
+    background: radial-gradient(ellipse at 50% 70%, var(--burgundy-light) 0%, var(--burgundy) 40%, var(--burgundy-dark) 100%);
+    user-select: none;
+    transition: background 1.5s;
+  }
+  body::after {            /* room light that dims when candles go out */
+    content: ''; position: fixed; inset: 0; pointer-events: none;
+    background: rgba(10, 0, 4, 0); transition: background 1.5s;
+  }
+  body.dark::after { background: rgba(10, 0, 4, .45); }
+  body.party::after { background: rgba(10, 0, 4, .15); }
+
+  canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+
+  .star {
+    position: fixed; width: 2px; height: 2px; border-radius: 50%; background: #fff;
+    animation: twinkle 4s ease-in-out infinite; opacity: .2;
+  }
+  @keyframes twinkle { 50% { opacity: .9; } }
+
+  /* ---------- 3-2-1 intro ---------- */
+  #countdown {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity .6s ease, transform .6s ease;
+  }
+  #countdown.hide { opacity: 0; transform: scale(1.4); pointer-events: none; }
+  .ring-wrap { position: relative; width: 260px; height: 260px; }
+  .ring-wrap svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: rgba(233, 201, 138, .15); stroke-width: 6; }
+  .ring {
+    fill: none; stroke: var(--gold); stroke-width: 6; stroke-linecap: round;
+    stroke-dasharray: 534; stroke-dashoffset: 534;
+    filter: drop-shadow(0 0 8px rgba(233, 201, 138, .7));
+  }
+  .ring.run { animation: ring 1s linear forwards; }
+  @keyframes ring { to { stroke-dashoffset: 0; } }
+  #num {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 130px; font-weight: 700; text-shadow: 0 0 30px rgba(233, 201, 138, .6);
+  }
+  #num.pop { animation: pop 1s ease-out; }
+  @keyframes pop {
+    0% { transform: scale(1.8); opacity: 0; }
+    25% { transform: scale(1); opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: scale(.8); opacity: 0; }
+  }
+  body:not(.started) #headline, body:not(.started) #cakeWrap { opacity: 0; pointer-events: none; }
+
+  /* ---------- pink bouquet ---------- */
+  #bouquetCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; z-index: 4;
+    opacity: 0; pointer-events: none; transition: opacity 1.2s;
+  }
+  #bouquetCanvas.on { opacity: 1; pointer-events: auto; cursor: grab; }
+  #letterBtn {
+    position: fixed; left: 50%; bottom: 2.5vh; z-index: 7; transform: translateX(-50%);
+    opacity: 0; pointer-events: none; transition: opacity 1s;
+  }
+  #letterBtn.show { opacity: 1; pointer-events: auto; }
+
+  /* ---------- headline ---------- */
+  #headline {
+    position: fixed; top: 5vh; left: 0; right: 0; text-align: center; z-index: 6;
+    transition: opacity .8s;
+  }
+  #headline h1 {
+    font-family: 'Great Vibes', cursive; font-weight: 400;
+    font-size: clamp(48px, 9vw, 100px);
+    background: linear-gradient(90deg, #d4a857, #fff1cf, #e9c98a, #fff1cf, #d4a857);
+    background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 16px rgba(233, 201, 138, .45));
+    animation: shine 4s linear infinite;
+  }
+  @keyframes shine { to { background-position: 200% center; } }
+  #hint { font-style: italic; opacity: .85; font-size: clamp(14px, 2vw, 18px); margin-top: 4px; min-height: 1.4em; }
+
+  /* ---------- start buttons ---------- */
+  #start { margin-top: 18px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    background: rgba(233, 201, 138, .08); color: var(--gold);
+    border: 1px solid rgba(233, 201, 138, .55); border-radius: 40px;
+    padding: 11px 22px; font-family: inherit; font-size: 15px; letter-spacing: .5px;
+    cursor: pointer; transition: background .3s, transform .2s;
+  }
+  .btn:hover { background: rgba(233, 201, 138, .2); transform: translateY(-2px); }
+  #meter {
+    width: 180px; height: 6px; margin: 12px auto 0; border-radius: 6px;
+    background: rgba(255, 255, 255, .12); overflow: hidden; display: none;
+  }
+  #meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), #fff1cf); transition: width .08s; }
+
+  /* ---------- cake ---------- */
+  #cakeWrap {
+    position: fixed; left: 50%; bottom: 7vh; z-index: 4;
+    transform: translateX(-50%) scale(var(--k, 1)); transform-origin: bottom center;
+    transition: transform 1.2s cubic-bezier(.6, 0, .3, 1), opacity 1s;
+  }
+  #cakeWrap.away { transform: translateX(-50%) translateY(60vh) scale(var(--k, 1)); opacity: 0; }
+  .cake { position: relative; width: 340px; height: 330px; }
+  .plate {
+    position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%);
+    width: 400px; height: 40px; border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 30%, #fff3d6, #d9b170 60%, #8e6a2e);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .5);
+  }
+  .tier {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    border-radius: 14px 14px 10px 10px;
+    background: linear-gradient(90deg, #e8c9b4, #fdf0e6 35%, #f6e2d3 60%, #d9b49c);
+    box-shadow: inset 0 -10px 18px rgba(120, 50, 40, .18);
+  }
+  .tier::after {             /* gold pearl border */
+    content: ''; position: absolute; left: 6px; right: 6px; bottom: 4px; height: 10px;
+    background: radial-gradient(circle at 5px 5px, #fff2c8 0, #d4a857 3px, #8e6a2e 4.5px, transparent 5px) repeat-x;
+    background-size: 12px 10px;
+  }
+  .t1 { bottom: 0; width: 340px; height: 120px; }
+  .t2 { bottom: 116px; width: 260px; height: 100px; }
+  .t3 { bottom: 212px; width: 180px; height: 82px; }
+  .icing {
+    position: absolute; top: -4px; left: -3px; right: -3px; height: 22px;
+    border-radius: 14px 14px 6px 6px;
+    background: linear-gradient(180deg, #a0183c, #6d0c25);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .25), inset 0 3px 4px rgba(255, 150, 170, .35);
+  }
+  .drip {
+    position: absolute; top: 14px; width: 14px; border-radius: 0 0 8px 8px;
+    background: linear-gradient(90deg, #6d0c25, #a0183c 45%, #7a0f2a);
+  }
+  .drip::after {
+    content: ''; position: absolute; bottom: -4px; left: -1px; width: 16px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #c2385c, #7a0f2a 70%);
+  }
+  .berry {
+    position: absolute; top: -12px; width: 16px; height: 16px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffdbe3 0 2px, #d6204f 3px, #6e0a24 9px);
+    box-shadow: 0 2px 3px rgba(0, 0, 0, .35);
+  }
+  .rose {          /* sugar rosettes on the middle tier */
+    position: absolute; width: 22px; height: 22px; border-radius: 50%;
+    background: repeating-radial-gradient(circle at 50% 50%, #fff7ef 0 2px, #f2d6c6 3px 4px);
+    box-shadow: 0 2px 3px rgba(90, 30, 20, .25);
+  }
+
+  .candles { position: absolute; bottom: 292px; left: 50%; transform: translateX(-50%); display: flex; gap: 18px; }
+  .candle {
+    position: relative; width: 12px; height: 56px; border-radius: 3px; cursor: pointer;
+    background: repeating-linear-gradient(135deg, #fff8f0 0 6px, #b81f46 6px 10px);
+    box-shadow: inset -3px 0 4px rgba(0, 0, 0, .2);
+  }
+  .candle:nth-child(odd) { height: 62px; margin-top: -6px; }
+  .candle::before {                     /* wick */
+    content: ''; position: absolute; top: -8px; left: 5px; width: 2px; height: 9px; background: #2b1a12;
+  }
+  .flame {
+    position: absolute; left: 50%; bottom: calc(100% + 6px);
+    width: 14px; height: 30px; margin-left: -7px;
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background: radial-gradient(ellipse at 50% 80%, #fff 0, #fff6b8 20%, #ffc23d 45%, #ff7a1a 70%, rgba(255, 80, 0, 0) 75%);
+    transform-origin: 50% 100%;
+    animation: flicker .12s infinite alternate;
+    filter: drop-shadow(0 0 6px #ffb347) drop-shadow(0 0 18px rgba(255, 170, 60, .7));
+    transition: opacity .25s, transform .25s;
+  }
+  .flame::after {           /* blue base of the flame */
+    content: ''; position: absolute; bottom: 2px; left: 4px; width: 6px; height: 7px; border-radius: 50%;
+    background: rgba(90, 140, 255, .7); filter: blur(1px);
+  }
+  .halo {
+    position: absolute; left: 50%; bottom: calc(100% + 4px); width: 90px; height: 90px; margin-left: -45px;
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 190, 90, .35), rgba(255, 190, 90, 0) 70%);
+    animation: haloPulse 1.6s ease-in-out infinite; transition: opacity .3s;
+  }
+  @keyframes flicker {
+    from { transform: scale(1, 1) rotate(-2deg); }
+    to { transform: scale(.92, 1.08) rotate(2deg); }
+  }
+  @keyframes haloPulse { 50% { transform: scale(1.15); } }
+  .candle.wobble .flame { animation: blowFlame .2s infinite alternate; }
+  @keyframes blowFlame {
+    from { transform: skewX(-18deg) scale(.9, .8); }
+    to { transform: skewX(-30deg) scale(.8, .7); }
+  }
+  .candle.out .flame, .candle.out .halo { opacity: 0; transform: scale(.2); animation: none; }
+  .candle.out { cursor: default; }
+
+  /* ---------- envelope ---------- */
+  #envelope {
+    position: fixed; left: 50%; top: 56%; z-index: 7;
+    width: 340px; height: 220px; margin: -110px 0 0 -170px;
+    perspective: 900px; cursor: pointer;
+    opacity: 0; transform: translateY(70vh) rotate(-6deg);
+    transition: transform 1.3s cubic-bezier(.2, .9, .3, 1.1), opacity 1s;
+  }
+  #envelope.in { opacity: 1; transform: none; animation: floaty 3s ease-in-out 1.3s infinite; }
+  #envelope.gone { opacity: 0; transform: scale(.8) translateY(40px); animation: none; pointer-events: none; }
+  @keyframes floaty { 50% { transform: translateY(-8px); } }
+  .env-back {
+    position: absolute; inset: 0; border-radius: 8px;
+    background: linear-gradient(160deg, #f4e2cf, #e2c5aa);
+    box-shadow: 0 25px 50px rgba(0, 0, 0, .45);
+  }
+  .env-letter {
+    position: absolute; left: 18px; right: 18px; top: 14px; height: 180px; border-radius: 4px;
+    background: #fffaf3; box-shadow: 0 2px 6px rgba(0, 0, 0, .15);
+    transition: transform 1s ease .55s; z-index: 1;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Great Vibes', cursive; font-size: 34px; color: #7a0f2a;
+  }
+  .env-bottom {
+    position: absolute; inset: 0; z-index: 3; border-radius: 8px;
+    background:
+      linear-gradient(to bottom right, transparent 49.5%, rgba(120,70,40,.10) 50%, transparent 52%) left / 50% 100% no-repeat,
+      linear-gradient(to bottom left, transparent 49.5%, rgba(120,70,40,.10) 50%, transparent 52%) right / 50% 100% no-repeat,
+      linear-gradient(180deg, #f1dcc6, #e3c8ad);
+    clip-path: polygon(0 0, 50% 57%, 100% 0, 100% 100%, 0 100%);
+  }
+  .env-flap {
+    position: absolute; left: 0; right: 0; top: 0; height: 62%; z-index: 4;
+    background: linear-gradient(180deg, #e9d2ba, #d9b99a);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top center; transition: transform .7s ease, z-index 0s .35s;
+    filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .2));
+  }
+  .seal {
+    position: absolute; left: 50%; top: 50%; z-index: 5; width: 58px; height: 58px; margin: -36px 0 0 -29px;
+    border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%;
+    background: radial-gradient(circle at 35% 30%, #c2385c, #7a0f2a 55%, #4a0616);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, .4), inset 0 0 0 5px rgba(0, 0, 0, .12);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Great Vibes', cursive; font-size: 30px; color: rgba(255, 210, 200, .75);
+    transition: opacity .3s, transform .3s;
+  }
+  #envelope.open .seal { opacity: 0; transform: scale(1.4); }
+  #envelope.open .env-flap { transform: rotateX(180deg); z-index: 0; }
+  #envelope.open .env-letter { transform: translateY(-120px); }
+  .tap { position: absolute; bottom: -40px; left: 0; right: 0; text-align: center; font-style: italic; opacity: .8; font-size: 15px; }
+  #envelope.open .tap { opacity: 0; }
+
+  /* ---------- the letter ---------- */
+  #card {
+    position: fixed; left: 50%; top: 50%; z-index: 8;
+    width: min(88vw, 480px); padding: 38px 36px 30px;
+    transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none;
+    transition: transform .9s cubic-bezier(.2, .9, .3, 1.15), opacity .6s;
+    color: #4a0a1c; border-radius: 6px;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255, 255, 255, .7), transparent 50%),
+      linear-gradient(170deg, #fffaf2, #f6e8d6);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, .55), inset 0 0 40px rgba(190, 150, 110, .25);
+  }
+  #card.show { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
+  #card.fly { transform: translate(-50%, -160%) scale(.4) rotate(-8deg); opacity: 0; pointer-events: none; }
+  #card::before {
+    content: ''; position: absolute; inset: 10px; border: 1px solid rgba(160, 110, 60, .35); border-radius: 4px; pointer-events: none;
+  }
+  #card h2 { font-family: 'Great Vibes', cursive; font-weight: 400; font-size: 46px; color: #7a0f2a; text-align: center; margin-bottom: 14px; }
+  #letter {
+    display: block; width: 100%; height: 300px; resize: none; border: none; outline: none;
+    font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 17px;
+    line-height: 30px; color: #4a0a1c; padding: 0 4px;
+    background: repeating-linear-gradient(transparent 0 29px, rgba(160, 110, 60, .28) 29px 30px);
+    background-attachment: local;
+  }
+  #letter::placeholder { color: rgba(122, 15, 42, .45); }
+  #signName {
+    display: block; margin: 10px 0 0 auto; width: 60%; text-align: right;
+    border: none; border-bottom: 1px solid rgba(160, 110, 60, .35); outline: none; background: transparent;
+    font-family: 'Great Vibes', cursive; font-size: 30px; color: #7a0f2a;
+  }
+  #signName::placeholder { color: rgba(122, 15, 42, .4); }
+  .saved { font-size: 12px; text-align: center; color: rgba(122, 15, 42, .55); margin-top: 8px; min-height: 1em; }
+  #card .btn { display: block; margin: 14px auto 0; color: #7a0f2a; border-color: rgba(122, 15, 42, .45); background: rgba(122, 15, 42, .05); }
+
+  #replay { position: fixed; bottom: 22px; right: 22px; z-index: 9; opacity: 0; pointer-events: none; transition: opacity .8s; }
+  #replay.show { opacity: 1; pointer-events: auto; }
+</style>
+</head>
+<body>
+
+<div id="countdown">
+  <div class="ring-wrap">
+    <svg viewBox="0 0 200 200">
+      <circle class="ring-bg" cx="100" cy="100" r="85"/>
+      <circle class="ring" id="ring" cx="100" cy="100" r="85"/>
+    </svg>
+    <div id="num">3</div>
+  </div>
+</div>
+
+<canvas id="fx"></canvas>
+<canvas id="bouquetCanvas"></canvas>
+<button class="btn" id="letterBtn">&#128140; There's a letter for you too</button>
+
+<div id="headline">
+  <h1 id="title">Make a Wish</h1>
+  <p id="hint">Close your eyes, think of something wonderful…</p>
+  <div id="start">
+    <button class="btn" id="micBtn">&#127908; Blow into the microphone</button>
+    <button class="btn" id="tapBtn">&#128070; Tap the candles</button>
+  </div>
+  <div id="meter"><i></i></div>
+</div>
+
+<div id="cakeWrap">
+  <div class="cake" id="cake">
+    <div class="plate"></div>
+    <div class="tier t1"><div class="icing"></div></div>
+    <div class="tier t2"><div class="icing"></div></div>
+    <div class="tier t3"><div class="icing"></div></div>
+    <div class="candles" id="candles"></div>
+  </div>
+</div>
+
+<div id="envelope">
+  <div class="env-back"></div>
+  <div class="env-letter">for you</div>
+  <div class="env-bottom"></div>
+  <div class="env-flap"></div>
+  <div class="seal">B</div>
+  <div class="tap">tap to open</div>
+</div>
+
+<div id="card">
+  <h2>Happy Birthday</h2>
+  <textarea id="letter" placeholder="Dear me,&#10;write your birthday letter here..."></textarea>
+  <input id="signName" type="text" placeholder="your name">
+  <div class="saved" id="saved"></div>
+  <button class="btn" id="lanternBtn">&#10024; Send your wishes to the sky</button>
+</div>
+
+<button class="btn" id="replay">&#8635; Again</button>
+
+<script>
+/* Pink lily bouquet (same engine as index.html) */
+(() => {
+/* =========================================================
+   Helpers
+   ========================================================= */
+const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+}
+function makeCanvas(w, h = w) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+const easeOutBack = x => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
+
+/* =========================================================
+   Realistic lily sprites (drawn once, reused every frame)
+   ========================================================= */
+const S = 440;                 // sprite resolution
+const PAL = [
+  { edge: '#ffe6ef', band: '#d81f6a', bandMid: '#ee5c93', throat: '#d6e07a',
+    spot: '#6a0a2c', stroke: 'rgba(170,30,90,.35)', backTint: '#f39dbd' },
+  { edge: '#fde3ec', band: '#ee7aa1', bandMid: '#f5a3be', throat: '#e0e388',
+    spot: '#9a1747', stroke: 'rgba(190,70,110,.35)', backTint: '#f6bcd0' },
+  { edge: '#fff0f4', band: '#f49ab6', bandMid: '#f9c2d3', throat: '#e3e690',
+    spot: '#b02a5a', stroke: 'rgba(200,90,130,.35)', backTint: '#f9cbda' },
+  { edge: '#fbc8dc', band: '#c2185b', bandMid: '#e04a86', throat: '#cfdc78',
+    spot: '#5a0624', stroke: 'rgba(150,20,70,.35)', backTint: '#ee8fb4' },
+];
+
+const halfW = (t, W) => W * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.85);
+const curlX = (t, L, curl) => curl * L * t * t * t;
+
+function petalPath(L, W, ruffle, curl, phase = 0) {
+  const p = new Path2D();
+  const N = 80;
+  p.moveTo(0, 0);
+  for (let i = 1; i <= N; i++) {
+    const t = i / N, hw = halfW(t, W);
+    const r = ruffle * W * 0.08 * Math.sin(t * 34 + phase) * (hw / W) * Math.min(1, t * 2.5);
+    p.lineTo(curlX(t, L, curl) + hw + r, -L * t);
+  }
+  for (let i = N - 1; i >= 1; i--) {
+    const t = i / N, hw = halfW(t, W);
+    const r = ruffle * W * 0.08 * Math.sin(t * 31 + phase * 1.7 + 2) * (hw / W) * Math.min(1, t * 2.5);
+    p.lineTo(curlX(t, L, curl) - hw - r, -L * t);
+  }
+  p.closePath();
+  return p;
+}
+
+function drawPetal(g, L, W, ang, pal, inner, back) {
+  const curl = rand(-0.07, 0.07);
+  const phase = rand(0, 6);
+  const path = petalPath(L, W, inner ? 1 : 0.35, curl, phase);
+  g.save();
+  g.rotate(ang);
+
+  // body with soft shadow on the petals below
+  g.shadowColor = 'rgba(45,0,18,.38)';
+  g.shadowBlur = S * 0.03;
+  g.shadowOffsetY = S * 0.008;
+  g.fillStyle = pal.edge;
+  g.fill(path);
+  g.shadowColor = 'transparent';
+
+  g.save();
+  g.clip(path);
+
+  // coloured heart of the petal
+  g.filter = `blur(${S * 0.016}px)`;
+  const bg = g.createLinearGradient(0, 0, 0, -L);
+  if (back) {
+    bg.addColorStop(0, '#9fc06c');
+    bg.addColorStop(0.35, '#c9dc9c');
+    bg.addColorStop(0.7, hexA(pal.backTint, 0.8));
+    bg.addColorStop(1, hexA(pal.backTint, 0));
+  } else {
+    bg.addColorStop(0, pal.throat);
+    bg.addColorStop(0.17, pal.band);
+    bg.addColorStop(0.55, pal.bandMid);
+    bg.addColorStop(0.9, hexA(pal.bandMid, 0));
+  }
+  g.fillStyle = bg;
+  g.fill(petalPath(L * 0.95, W * (back ? 0.35 : 0.55), 0, curl));
+
+  // green throat
+  const tg = g.createLinearGradient(0, 0, 0, -L * 0.45);
+  tg.addColorStop(0, back ? '#7fa64e' : pal.throat);
+  tg.addColorStop(1, hexA(back ? '#7fa64e' : pal.throat, 0));
+  g.fillStyle = tg;
+  g.fill(petalPath(L * 0.45, W * 0.28, 0, curl));
+  g.filter = 'none';
+
+  // spots and raised papillae
+  if (pal.spot && !back) {
+    for (let i = 0; i < 46; i++) {
+      const t = 0.06 + Math.pow(Math.random(), 1.3) * 0.55;
+      const x = curlX(t, L, curl) + rand(-1, 1) * halfW(t, W) * 0.55;
+      const y = -L * t;
+      const r = S * rand(0.0025, 0.0075) * (1.1 - t);
+      g.fillStyle = hexA(pal.spot, rand(0.6, 0.95));
+      g.beginPath(); g.ellipse(x, y, r, r * rand(0.8, 1.6), rand(0, 3), 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.35)';
+      g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, 7); g.fill();
+    }
+  }
+
+  // fine veins
+  g.strokeStyle = back ? 'rgba(90,130,60,.25)' : hexA(pal.band, 0.16);
+  g.lineWidth = S * 0.0016;
+  for (let v = -3; v <= 3; v++) {
+    if (!v) continue;
+    g.beginPath();
+    g.moveTo(0, -L * 0.03);
+    g.quadraticCurveTo(v * W * 0.17, -L * 0.45, curlX(0.9, L, curl) + v * W * 0.05, -L * 0.88);
+    g.stroke();
+  }
+
+  // midrib groove + highlight
+  const rib = new Path2D();
+  rib.moveTo(0, -L * 0.04);
+  for (let i = 1; i <= 20; i++) { const t = 0.04 + i / 20 * 0.84; rib.lineTo(curlX(t, L, curl), -L * t); }
+  g.strokeStyle = back ? 'rgba(90,140,60,.6)' : hexA(pal.band, 0.5);
+  g.lineWidth = S * (back ? 0.008 : 0.005);
+  g.stroke(rib);
+  g.save(); g.translate(S * 0.006, 0);
+  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = S * 0.003; g.stroke(rib);
+  g.restore();
+
+  // light from the left, shade on the right
+  const lg = g.createLinearGradient(-W, 0, W, 0);
+  lg.addColorStop(0, 'rgba(255,255,255,.25)');
+  lg.addColorStop(0.45, 'rgba(255,255,255,0)');
+  lg.addColorStop(1, 'rgba(60,0,25,.2)');
+  g.fillStyle = lg; g.fillRect(-W * 1.5, -L * 1.1, W * 3, L * 1.2);
+
+  // depth in the throat
+  const rg = g.createRadialGradient(0, 0, 0, 0, 0, L * 0.35);
+  rg.addColorStop(0, 'rgba(40,0,15,.32)'); rg.addColorStop(1, 'rgba(40,0,15,0)');
+  g.fillStyle = rg; g.fillRect(-W * 1.5, -L * 0.4, W * 3, L * 0.45);
+
+  // recurved tip catches the light
+  const tipG = g.createLinearGradient(0, -L * 0.72, 0, -L);
+  tipG.addColorStop(0, 'rgba(255,255,255,0)'); tipG.addColorStop(1, 'rgba(255,255,255,.4)');
+  g.fillStyle = tipG; g.fillRect(-W * 1.5, -L * 1.05, W * 3, L * 0.35);
+  g.restore();
+
+  g.strokeStyle = pal.stroke;
+  g.lineWidth = S * 0.0022;
+  g.stroke(path);
+  g.restore();
+}
+
+function drawStamens(g, L) {
+  g.save();
+  g.shadowColor = 'rgba(40,0,10,.45)';
+  g.shadowBlur = S * 0.014;
+  g.shadowOffsetY = S * 0.007;
+  g.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const a = (i * 60 + 30 + rand(-8, 8)) * Math.PI / 180;
+    const len = L * rand(0.55, 0.68);
+    const bend = rand(-0.25, 0.25);
+    const ex = Math.sin(a) * len, ey = -Math.cos(a) * len;
+    const cx = Math.sin(a + bend) * len * 0.55, cy = -Math.cos(a + bend) * len * 0.55;
+    const fg = g.createLinearGradient(0, 0, ex, ey);
+    fg.addColorStop(0, '#dfe9a8'); fg.addColorStop(1, '#f6f2d6');
+    g.strokeStyle = fg; g.lineWidth = S * 0.0055;
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+
+    g.save();
+    g.translate(ex, ey);
+    g.rotate(a + Math.PI / 2 + rand(-0.4, 0.4));
+    const ag = g.createRadialGradient(-S * 0.008, -S * 0.004, 0, 0, 0, S * 0.04);
+    ag.addColorStop(0, '#c9662c'); ag.addColorStop(1, '#5a1c0b');
+    g.fillStyle = ag;
+    g.beginPath(); g.ellipse(0, 0, S * 0.038, S * 0.013, 0, 0, 7); g.fill();
+    g.shadowColor = 'transparent';
+    g.fillStyle = 'rgba(235,130,50,.8)';
+    for (let k = 0; k < 7; k++) {
+      g.beginPath(); g.arc(rand(-0.03, 0.03) * S, rand(-0.008, 0.008) * S, S * 0.0025, 0, 7); g.fill();
+    }
+    g.restore();
+  }
+  // pistil
+  const pa = rand(-0.2, 0.2), pl = L * 0.72;
+  const px = Math.sin(pa) * pl, py = -Math.cos(pa) * pl;
+  const pg = g.createLinearGradient(0, 0, px, py);
+  pg.addColorStop(0, '#d3e38e'); pg.addColorStop(1, '#a3c25a');
+  g.strokeStyle = pg; g.lineWidth = S * 0.009;
+  g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(px * 0.5 + S * 0.02, py * 0.5, px, py); g.stroke();
+  g.shadowColor = 'transparent';
+  for (let k = 0; k < 3; k++) {
+    const ka = k * 2.1;
+    const sg = g.createRadialGradient(px, py, 0, px, py, S * 0.02);
+    sg.addColorStop(0, '#9cbc55'); sg.addColorStop(1, '#4d6b1f');
+    g.fillStyle = sg;
+    g.beginPath(); g.arc(px + Math.cos(ka) * S * 0.008, py + Math.sin(ka) * S * 0.008, S * 0.011, 0, 7); g.fill();
+  }
+  g.restore();
+}
+
+function dimmed(src, amount) {
+  const c = makeCanvas(src.width, src.height);
+  const g = c.getContext('2d');
+  g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = `rgba(35,0,12,${amount})`;
+  g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+function makeLily(pal, back) {
+  const c = makeCanvas(S);
+  const g = c.getContext('2d');
+  g.translate(S / 2, S / 2);
+  g.rotate(rand(0, Math.PI * 2));
+  const L = S * 0.46;
+
+  // green centre where the petals join
+  const cg = g.createRadialGradient(0, 0, 0, 0, 0, L * 0.14);
+  cg.addColorStop(0, back ? '#6f9a3e' : pal.throat);
+  cg.addColorStop(1, hexA(back ? '#6f9a3e' : pal.throat, 0));
+  g.fillStyle = cg;
+  g.beginPath(); g.arc(0, 0, L * 0.14, 0, 7); g.fill();
+
+  // 3 outer (narrow) then 3 inner (wide, wavy) tepals
+  for (let i = 0; i < 3; i++)
+    drawPetal(g, L * rand(0.95, 1.03), L * 0.2, (i * 120 + rand(-6, 6)) * Math.PI / 180, pal, false, back);
+  for (let i = 0; i < 3; i++)
+    drawPetal(g, L * rand(0.88, 0.96), L * 0.25, (i * 120 + 60 + rand(-6, 6)) * Math.PI / 180, pal, true, back);
+
+  if (back) {
+    const rg = g.createRadialGradient(0, 0, 0, 0, 0, S * 0.06);
+    rg.addColorStop(0, '#5d8a33'); rg.addColorStop(1, '#88b058');
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(0, 0, S * 0.05, 0, 7); g.fill();
+  } else {
+    drawStamens(g, L);
+  }
+  return c;
+}
+
+function makeBud(pal) {
+  const w = 120, h = 380, c = makeCanvas(w, h), g = c.getContext('2d');
+  g.translate(w / 2, h - 10);
+  const L = h - 20, W = 34;
+  const path = new Path2D();
+  path.moveTo(0, 0);
+  for (let i = 1; i <= 60; i++) {
+    const t = i / 60;
+    path.lineTo(W * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.75) * (0.55 + t * 0.6), -L * t);
+  }
+  for (let i = 59; i >= 1; i--) {
+    const t = i / 60;
+    path.lineTo(-W * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.75) * (0.55 + t * 0.6), -L * t);
+  }
+  path.closePath();
+  g.shadowColor = 'rgba(30,0,10,.4)'; g.shadowBlur = 10; g.shadowOffsetY = 4;
+  const bg = g.createLinearGradient(0, 0, 0, -L);
+  bg.addColorStop(0, '#6f9a40'); bg.addColorStop(0.45, '#c3d996');
+  bg.addColorStop(0.8, pal.backTint); bg.addColorStop(1, pal.band);
+  g.fillStyle = bg; g.fill(path);
+  g.shadowColor = 'transparent';
+  g.save(); g.clip(path);
+  const lg = g.createLinearGradient(-W, 0, W, 0);
+  lg.addColorStop(0, 'rgba(255,255,255,.35)'); lg.addColorStop(0.5, 'rgba(255,255,255,0)');
+  lg.addColorStop(1, 'rgba(40,0,15,.3)');
+  g.fillStyle = lg; g.fillRect(-W * 2, -L, W * 4, L);
+  g.strokeStyle = 'rgba(80,120,50,.45)'; g.lineWidth = 2;
+  [-0.4, 0, 0.4].forEach(k => {
+    g.beginPath(); g.moveTo(k * W * 0.3, -L * 0.05);
+    g.quadraticCurveTo(k * W * 1.1, -L * 0.6, 0, -L * 0.98); g.stroke();
+  });
+  g.restore();
+  return c;
+}
+
+function makeLeaf(shade) {
+  const w = 110, h = 420, c = makeCanvas(w, h), g = c.getContext('2d');
+  g.translate(w / 2, h - 6);
+  const L = h - 14, W = 26, bend = rand(-0.12, 0.12);
+  const path = new Path2D();
+  path.moveTo(0, 0);
+  for (let i = 1; i <= 50; i++) {
+    const t = i / 50;
+    path.lineTo(bend * L * t * t + W * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.55)), 1.2), -L * t);
+  }
+  for (let i = 49; i >= 1; i--) {
+    const t = i / 50;
+    path.lineTo(bend * L * t * t - W * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.55)), 1.2), -L * t);
+  }
+  path.closePath();
+  g.shadowColor = 'rgba(20,0,5,.45)'; g.shadowBlur = 10; g.shadowOffsetY = 4;
+  const lg = g.createLinearGradient(0, 0, 0, -L);
+  lg.addColorStop(0, shade ? '#173b1c' : '#1f4d24');
+  lg.addColorStop(0.5, shade ? '#2c5e2c' : '#3d7a3a');
+  lg.addColorStop(1, shade ? '#467a3c' : '#5f9c4e');
+  g.fillStyle = lg; g.fill(path);
+  g.shadowColor = 'transparent';
+  g.save(); g.clip(path);
+  const sg = g.createLinearGradient(-W, 0, W, 0);
+  sg.addColorStop(0, 'rgba(255,255,255,.18)'); sg.addColorStop(0.5, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,.25)');
+  g.fillStyle = sg; g.fillRect(-W * 3, -L, W * 6, L);
+  g.restore();
+  g.strokeStyle = 'rgba(190,230,160,.45)'; g.lineWidth = 1.6;
+  g.beginPath(); g.moveTo(0, -4);
+  for (let i = 1; i <= 20; i++) { const t = i / 20 * 0.92; g.lineTo(bend * L * t * t, -L * t); }
+  g.stroke();
+  return c;
+}
+
+/* Build the sprite library */
+const lilySprites = [];
+PAL.forEach(pal => {
+  for (let v = 0; v < 2; v++) {
+    const lit = makeLily(pal, false);
+    const back = makeLily(pal, true);
+    lilySprites.push({ lit, dim: dimmed(lit, 0.28), back: dimmed(back, 0.15), pal });
+  }
+});
+const budSprites = PAL.map(makeBud);
+const leafSprites = [makeLeaf(false), makeLeaf(true), makeLeaf(false), makeLeaf(true)];
+
+/* =========================================================
+   The bouquet: flowers placed on a dome that turns in 3D
+   ========================================================= */
+const items = [];
+function addOnDome(type, phiDeg, thetaDeg, extra) {
+  const phi = phiDeg * Math.PI / 180, th = thetaDeg * Math.PI / 180;
+  items.push(Object.assign({
+    type, phi, th,
+    spin: rand(0, Math.PI * 2),
+  }, extra));
+}
+
+// lilies: one on top + two rings
+let li = 0;
+const pickLily = () => lilySprites[(li++ * 3 + Math.floor(rand(0, 2))) % lilySprites.length];
+addOnDome('lily', 0, 0, { r: 1.02, size: 1.0, sprite: pickLily(), delay: 0.6 });
+for (let i = 0; i < 6; i++)
+  addOnDome('lily', 30 + rand(-4, 4), i * 60 + rand(-8, 8), { r: 1, size: 0.95 + rand(-0.05, 0.05), sprite: pickLily(), delay: 0.7 + i * 0.06 });
+for (let i = 0; i < 10; i++)
+  addOnDome('lily', 56 + rand(-4, 4), i * 36 + 18 + rand(-6, 6), { r: 0.99, size: 0.92 + rand(-0.05, 0.05), sprite: pickLily(), delay: 0.95 + i * 0.05 });
+for (let i = 0; i < 12; i++)
+  addOnDome('lily', 80 + rand(-4, 4), i * 30 + rand(-6, 6), { r: 0.97, size: 0.88 + rand(-0.05, 0.05), sprite: pickLily(), delay: 1.2 + i * 0.04 });
+// buds poking out
+for (let i = 0; i < 8; i++)
+  addOnDome('bud', rand(45, 90), i * 45 + rand(-10, 10), { r: 1.02, size: rand(0.55, 0.7), sprite: budSprites[i % budSprites.length], delay: 1.6 + i * 0.05 });
+// greenery tucked between the flowers
+for (let i = 0; i < 20; i++)
+  addOnDome('leaf', rand(20, 85), rand(0, 360), { r: 0.9, size: rand(0.5, 0.65), sprite: leafSprites[i % 4], delay: 0.4 + i * 0.02 });
+// long leaves around the rim
+for (let i = 0; i < 18; i++)
+  addOnDome('leaf', rand(94, 106), i * 20 + rand(-6, 6), { r: 0.8, size: rand(1.0, 1.25), sprite: leafSprites[i % 4], delay: 0.2 + i * 0.03 });
+// baby's breath filler
+for (let i = 0; i < 70; i++) {
+  const dots = [];
+  for (let k = 0; k < 6; k++) dots.push([rand(-1, 1), rand(-1, 1), rand(0.6, 1.2)]);
+  addOnDome('gyp', rand(15, 92), rand(0, 360), { r: rand(1.0, 1.1), dots, delay: 1.8 + rand(0, 0.6) });
+}
+
+/* =========================================================
+   Rendering
+   ========================================================= */
+const canvas = document.getElementById('bouquetCanvas');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, K = 1, CX = 0, CY = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  K = Math.min(W * 0.3, H * 0.2);
+  CX = W / 2; CY = H * 0.5;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const TILT = 0.48;   // camera looks slightly down on the bouquet
+const DIST = 4.2;    // perspective distance
+let angle = 0, vel = 0.35, baseVel = 0.35;
+
+function project(x, y, z) {
+  const ca = Math.cos(angle), sa = Math.sin(angle);
+  const x1 = x * ca + z * sa, z1 = -x * sa + z * ca;
+  const ct = Math.cos(TILT), st = Math.sin(TILT);
+  const y2 = y * ct - z1 * st, z2 = y * st + z1 * ct;
+  const s = DIST / (DIST - z2);
+  return { sx: CX + x1 * s * K, sy: CY - y2 * s * K, z: z2, s, x: x1, y: y2 };
+}
+// fixed projection (no spin) for the paper wrap, which is round anyway
+function projectStatic(x, y, z) {
+  const ct = Math.cos(TILT), st = Math.sin(TILT);
+  const y2 = y * ct - z * st, z2 = y * st + z * ct;
+  const s = DIST / (DIST - z2);
+  return [CX + x * s * K, CY - y2 * s * K];
+}
+
+const TIE_Y = 1.5;
+const P = (x, y, grow) => [CX + x * K * grow, CY + y * K * grow];
+
+function paperShape(points, grow) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, ...P(x, y, grow)));
+  ctx.closePath();
+}
+
+function drawBackPaper(grow) {
+  const pts = [[-0.16, TIE_Y]];
+  const N = 26;
+  for (let i = 0; i <= N; i++) {
+    const a = Math.PI - (i / N) * Math.PI;
+    const r = 1.5 * (1 + (i % 2 ? 0.07 : 0));
+    pts.push([r * Math.cos(a), 0.15 - 1.05 * r / 1.5 * Math.sin(a)]);
+  }
+  pts.push([0.16, TIE_Y]);
+  paperShape(pts, grow);
+  const g = ctx.createLinearGradient(CX - K * 1.5, 0, CX + K * 1.5, 0);
+  g.addColorStop(0, '#c9708f'); g.addColorStop(0.5, '#f2b4c8'); g.addColorStop(1, '#b9607f');
+  ctx.save();
+  ctx.shadowColor = 'rgba(20,0,8,.5)'; ctx.shadowBlur = 30;
+  ctx.fillStyle = g; ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,230,238,.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(140,40,80,.18)';
+  for (let i = 2; i < pts.length - 1; i += 2) {
+    ctx.beginPath(); ctx.moveTo(...P(...pts[i], grow)); ctx.lineTo(...P(0, TIE_Y, grow)); ctx.stroke();
+  }
+}
+
+function drawSheet(top, colors, grow, shadowDir) {
+  const pts = [...top, [0.17, TIE_Y], [-0.17, TIE_Y]];
+  paperShape(pts, grow);
+  const g = ctx.createLinearGradient(CX - K * 1.3, 0, CX + K * 1.3, 0);
+  colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
+  ctx.save();
+  ctx.shadowColor = 'rgba(30,0,10,.4)'; ctx.shadowBlur = 22; ctx.shadowOffsetX = shadowDir * 6; ctx.shadowOffsetY = -4;
+  ctx.fillStyle = g; ctx.fill();
+  ctx.restore();
+  ctx.save(); ctx.clip();
+  ctx.strokeStyle = 'rgba(150,50,85,.2)'; ctx.lineWidth = 1.3;
+  for (let i = 1; i < top.length; i += 3) {
+    ctx.beginPath(); ctx.moveTo(...P(...top[i], grow)); ctx.lineTo(...P(top[i][0] * 0.12, TIE_Y, grow)); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.beginPath();
+  top.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, ...P(x, y, grow)));
+  ctx.strokeStyle = 'rgba(255,235,242,.85)'; ctx.lineWidth = 1.6; ctx.stroke();
+}
+
+function drawFrontPaper(grow) {
+  const N = 22;
+  // left sheet (cream) crossing to the right
+  const a = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    a.push([-1.28 + 1.65 * t, 0.12 + 0.5 * t * t + 0.035 * Math.sin(i * 2.3)]);
+  }
+  // right sheet (blush) crossing to the left
+  const b = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    b.push([1.28 - 1.65 * t, 0.12 + 0.5 * t * t + 0.035 * Math.sin(i * 2.1 + 1)]);
+  }
+  b.reverse();
+  drawSheet(a, ['#e7a9bd', '#fde2ea', '#f6c9d6', '#dc98ad'], grow, 1);
+  drawSheet(b, ['#f2bfcf', '#fff0f4', '#fad6e0', '#e5a8ba'], grow, -1);
+}
+
+function drawStemsAndBow(grow) {
+  const [tx, ty] = P(0, TIE_Y, grow);
+  // stems sticking out below the ribbon
+  ctx.lineCap = 'round';
+  for (let i = -3; i <= 3; i++) {
+    const ex = tx + i * K * 0.05, ey = ty + K * (0.42 + Math.abs(i) * -0.03) * grow;
+    ctx.strokeStyle = i % 2 ? '#3a6f33' : '#4c8a40';
+    ctx.lineWidth = K * 0.035;
+    ctx.beginPath(); ctx.moveTo(tx + i * K * 0.02, ty - 5); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.fillStyle = '#b9d68f';
+    ctx.beginPath(); ctx.ellipse(ex, ey, K * 0.016, K * 0.008, 0, 0, 7); ctx.fill();
+  }
+  // gold satin bow
+  const u = K * 0.4 * grow;
+  const gold = ctx.createLinearGradient(tx - u, ty - u, tx + u, ty + u);
+  gold.addColorStop(0, '#f6e2b0'); gold.addColorStop(0.5, '#d4a857'); gold.addColorStop(1, '#a8772f');
+  ctx.save();
+  ctx.shadowColor = 'rgba(30,0,10,.5)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
+  ctx.fillStyle = gold;
+  // tails
+  ctx.beginPath();
+  ctx.moveTo(tx - 4, ty); ctx.quadraticCurveTo(tx - u * 0.5, ty + u * 0.8, tx - u * 0.7, ty + u * 1.5);
+  ctx.lineTo(tx - u * 0.45, ty + u * 1.35); ctx.lineTo(tx - u * 0.38, ty + u * 1.55);
+  ctx.quadraticCurveTo(tx - u * 0.2, ty + u * 0.8, tx + 2, ty + 2); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(tx + 4, ty); ctx.quadraticCurveTo(tx + u * 0.5, ty + u * 0.8, tx + u * 0.65, ty + u * 1.55);
+  ctx.lineTo(tx + u * 0.42, ty + u * 1.38); ctx.lineTo(tx + u * 0.33, ty + u * 1.58);
+  ctx.quadraticCurveTo(tx + u * 0.2, ty + u * 0.8, tx - 2, ty + 2); ctx.fill();
+  // band
+  ctx.fillRect(tx - u * 0.42, ty - u * 0.16, u * 0.84, u * 0.3);
+  // loops
+  ctx.beginPath();
+  ctx.moveTo(tx, ty);
+  ctx.bezierCurveTo(tx - u * 0.6, ty - u * 0.9, tx - u * 1.25, ty - u * 0.2, tx - u * 0.9, ty + u * 0.3);
+  ctx.bezierCurveTo(tx - u * 0.6, ty + u * 0.55, tx - u * 0.2, ty + u * 0.2, tx, ty);
+  ctx.moveTo(tx, ty);
+  ctx.bezierCurveTo(tx + u * 0.6, ty - u * 0.9, tx + u * 1.25, ty - u * 0.2, tx + u * 0.9, ty + u * 0.3);
+  ctx.bezierCurveTo(tx + u * 0.6, ty + u * 0.55, tx + u * 0.2, ty + u * 0.2, tx, ty);
+  ctx.fill();
+  ctx.restore();
+  // inner shadow of loops + knot
+  ctx.fillStyle = 'rgba(120,80,20,.35)';
+  ctx.beginPath(); ctx.ellipse(tx - u * 0.55, ty - u * 0.05, u * 0.2, u * 0.09, -0.4, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(tx + u * 0.55, ty - u * 0.05, u * 0.2, u * 0.09, 0.4, 0, 7); ctx.fill();
+  const kg = ctx.createRadialGradient(tx - u * 0.05, ty - u * 0.05, 0, tx, ty, u * 0.2);
+  kg.addColorStop(0, '#fff0c8'); kg.addColorStop(1, '#b88a3e');
+  ctx.fillStyle = kg;
+  ctx.beginPath(); ctx.ellipse(tx, ty, u * 0.17, u * 0.14, 0, 0, 7); ctx.fill();
+}
+
+function drawItem(it, t) {
+  const p = it.proj, n = it.norm;
+  const g = easeOutBack(clamp((t - it.delay) / 1.1, 0, 1));
+  if (g <= 0) return;
+  const dirX = n.x, dirY = -n.y;          // outward direction on screen
+  const facing = n.z;
+
+  if (it.type === 'lily') {
+    const spr = facing > 0.05 ? (facing > 0.3 ? it.sprite.lit : it.sprite.dim) : it.sprite.back;
+    const size = K * it.size * p.s * g;
+    const ang = Math.atan2(dirY, dirX);
+    ctx.save();
+    ctx.translate(p.sx, p.sy);
+    ctx.rotate(ang);
+    ctx.scale(Math.max(0.3, Math.abs(facing)), 1);
+    ctx.rotate(-ang + it.spin + (1 - g) * -1.2);
+    ctx.drawImage(spr, -size / 2, -size / 2, size, size);
+    ctx.restore();
+  } else if (it.type === 'bud' || it.type === 'leaf') {
+    const spr = it.sprite;
+    const len = K * it.size * p.s * g * Math.max(0.35, Math.sqrt(1 - facing * facing));
+    const wid = len * spr.width / spr.height * (it.type === 'leaf' ? 1.3 : 1);
+    ctx.save();
+    ctx.translate(p.sx, p.sy);
+    ctx.rotate(Math.atan2(dirX, -dirY));
+    if (it.type === 'leaf' && facing < 0) ctx.globalAlpha = 0.85;
+    ctx.drawImage(spr, -wid / 2, -len, wid, len);
+    ctx.restore();
+  } else if (it.type === 'gyp') {
+    const r = K * 0.018 * p.s * g;
+    for (const [dx, dy, k] of it.dots) {
+      const x = p.sx + dx * K * 0.05 * p.s, y = p.sy + dy * K * 0.05 * p.s;
+      ctx.fillStyle = facing > 0 ? '#fffdf6' : '#e6d8cf';
+      ctx.beginPath(); ctx.arc(x, y, r * k, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(200,170,150,.6)';
+      ctx.beginPath(); ctx.arc(x + r * 0.25, y + r * 0.25, r * k * 0.45, 0, 7); ctx.fill();
+    }
+  }
+}
+
+let startTime = null, last = 0, revealed = false;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (ts - last) / 1000 || 0);
+  last = ts;
+  ctx.clearRect(0, 0, W, H);
+  if (!revealed) return;
+  if (startTime === null) startTime = ts;
+  const t = (ts - startTime) / 1000;
+
+  if (!dragging) { vel += (baseVel - vel) * 0.02; angle += vel * dt; }
+  const grow = easeOutBack(clamp(t / 1.2, 0, 1));
+  const sway = Math.sin(t * 0.9) * 0.015;
+
+  // soft golden glow behind the bouquet
+  const glow = ctx.createRadialGradient(CX, CY, 0, CX, CY, K * 2.2);
+  glow.addColorStop(0, 'rgba(255,170,205,.28)'); glow.addColorStop(1, 'rgba(255,170,205,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.translate(CX, CY); ctx.rotate(sway); ctx.translate(-CX, -CY);
+
+  drawBackPaper(grow);
+
+  // dark greenery mass that fills the gaps between flowers
+  const [mx, my] = projectStatic(0, 0.3, 0);
+  const mg = ctx.createRadialGradient(mx, my, 0, mx, my, K * 1.1 * grow);
+  mg.addColorStop(0, 'rgba(14,34,16,1)'); mg.addColorStop(0.7, 'rgba(18,40,20,.9)'); mg.addColorStop(1, 'rgba(18,40,20,0)');
+  ctx.fillStyle = mg;
+  ctx.beginPath(); ctx.ellipse(mx, my, K * 1.0 * grow, K * 0.85 * grow, 0, 0, 7); ctx.fill();
+
+  // project and depth-sort everything on the dome
+  for (const it of items) {
+    const sp = Math.sin(it.phi), cp = Math.cos(it.phi);
+    const ux = sp * Math.cos(it.th), uy = cp, uz = sp * Math.sin(it.th);
+    it.proj = project(ux * it.r * grow, uy * it.r * 0.85 * grow, uz * it.r * grow);
+    // normal on screen (rotation only, no perspective)
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    const x1 = ux * ca + uz * sa, z1 = -ux * sa + uz * ca;
+    const ct = Math.cos(TILT), st = Math.sin(TILT);
+    it.norm = { x: x1, y: uy * ct - z1 * st, z: uy * st + z1 * ct };
+  }
+  items.sort((a, b) => a.proj.z - b.proj.z);
+  for (const it of items) drawItem(it, t);
+
+  drawFrontPaper(grow);
+  drawStemsAndBow(grow);
+  ctx.restore();
+}
+requestAnimationFrame(frame);
+
+/* drag to spin the bouquet */
+let dragging = false, lastX = 0;
+canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX; lastX = e.clientX;
+  angle += dx * 0.008;
+  vel = dx * 0.5;
+});
+canvas.addEventListener('pointerup', () => { dragging = false; });
+
+window.Bouquet = {
+  show() { revealed = true; startTime = null; canvas.classList.add('on'); },
+  hide() { canvas.classList.remove('on'); },
+};
+})();
+</script>
+
+<script>
+const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+const $ = id => document.getElementById(id);
+
+/* ---------- stars ---------- */
+for (let i = 0; i < 80; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  s.style.left = rand(0, 100) + 'vw';
+  s.style.top = rand(0, 60) + 'vh';
+  s.style.animationDelay = rand(0, 4) + 's';
+  document.body.appendChild(s);
+}
+
+/* ---------- decorate the cake ---------- */
+document.querySelectorAll('.tier').forEach((tier, ti) => {
+  const w = tier.offsetWidth;
+  for (let x = 6; x < w - 14; x += rand(18, 30)) {
+    const d = document.createElement('div');
+    d.className = 'drip';
+    d.style.left = x + 'px';
+    d.style.height = rand(10, ti === 0 ? 46 : 34) + 'px';
+    tier.appendChild(d);
+  }
+  if (ti === 1) {
+    for (let x = 22; x < w - 30; x += 38) {
+      const r = document.createElement('div');
+      r.className = 'rose';
+      r.style.left = x + 'px'; r.style.top = '52px';
+      tier.appendChild(r);
+    }
+  }
+  if (ti < 2) {
+    for (let x = 10; x < w - 20; x += 34) {
+      const b = document.createElement('div');
+      b.className = 'berry';
+      b.style.left = x + rand(-3, 3) + 'px';
+      tier.appendChild(b);
+    }
+  }
+});
+const CANDLES = 1;
+for (let i = 0; i < CANDLES; i++) {
+  const c = document.createElement('div');
+  c.className = 'candle';
+  c.innerHTML = '<div class="halo"></div><div class="flame"></div>';
+  c.addEventListener('click', () => { if (mode) blowOut(c); });
+  $('candles').appendChild(c);
+}
+
+function fitCake() {
+  const k = Math.min(1, window.innerHeight / 760, window.innerWidth / 460);
+  $('cakeWrap').style.setProperty('--k', k);
+}
+fitCake();
+window.addEventListener('resize', () => { fitCake(); sizeCanvas(); });
+
+/* ---------- particles: smoke, confetti, lanterns ---------- */
+const cv = $('fx'), ctx = cv.getContext('2d');
+let W, H, DPR;
+function sizeCanvas() {
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+sizeCanvas();
+
+const smoke = [], confetti = [], lanterns = [];
+
+function puffSmoke(x, y) {
+  for (let i = 0; i < 26; i++) {
+    smoke.push({ x: x + rand(-3, 3), y, vx: rand(-8, 8), vy: rand(-70, -35), r: rand(3, 6), a: rand(.35, .6), t: rand(0, 6), delay: i * 0.03 });
+  }
+}
+
+const CONF_COLORS = ['#e9c98a', '#fff1cf', '#c2385c', '#f3a9bb', '#ffffff', '#d4a857'];
+function burstConfetti() {
+  for (let side = 0; side < 2; side++) {
+    for (let i = 0; i < 110; i++) {
+      const left = side === 0;
+      confetti.push({
+        x: left ? -10 : W + 10, y: H * rand(.55, .85),
+        vx: (left ? 1 : -1) * rand(250, 650), vy: rand(-750, -300),
+        w: rand(6, 11), h: rand(8, 16), rot: rand(0, 6), vr: rand(-10, 10),
+        color: CONF_COLORS[i % CONF_COLORS.length], tilt: rand(0, 6)
+      });
+    }
+  }
+}
+
+function addLantern(x = rand(W * 0.1, W * 0.9), y = H + rand(20, 200), z = rand(.35, 1)) {
+  lanterns.push({ x, y, z, vy: rand(28, 55) * z, sway: rand(0, 6), flick: rand(0, 6) });
+}
+
+function drawLantern(l, t) {
+  const s = 46 * l.z;
+  const x = l.x + Math.sin(t * 0.6 + l.sway) * 18 * l.z;
+  const y = l.y;
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, s * 2.4);
+  glow.addColorStop(0, `rgba(255,170,80,${.35 * l.z})`);
+  glow.addColorStop(1, 'rgba(255,170,80,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - s * 2.5, y - s * 2.5, s * 5, s * 5);
+
+  // paper body: wider at the top, like a sky lantern
+  ctx.beginPath();
+  ctx.moveTo(x - s * 0.55, y - s * 0.75);
+  ctx.quadraticCurveTo(x, y - s * 0.95, x + s * 0.55, y - s * 0.75);
+  ctx.lineTo(x + s * 0.38, y + s * 0.7);
+  ctx.quadraticCurveTo(x, y + s * 0.8, x - s * 0.38, y + s * 0.7);
+  ctx.closePath();
+  const flick = 0.85 + Math.sin(t * 9 + l.flick) * 0.08 + Math.sin(t * 23 + l.flick) * 0.05;
+  const body = ctx.createLinearGradient(x, y - s, x, y + s);
+  body.addColorStop(0, `rgba(255,${150 + 40 * flick | 0},90,${.9 * l.z + .1})`);
+  body.addColorStop(.7, `rgba(255,${200 + 40 * flick | 0},120,${l.z})`);
+  body.addColorStop(1, `rgba(255,240,180,${l.z})`);
+  ctx.fillStyle = body;
+  ctx.fill();
+  ctx.strokeStyle = `rgba(160,60,20,${.35 * l.z})`;
+  ctx.lineWidth = 1;
+  for (const k of [-0.2, 0.2]) {
+    ctx.beginPath(); ctx.moveTo(x + k * s * 1.8, y - s * 0.8); ctx.lineTo(x + k * s * 1.3, y + s * 0.72); ctx.stroke();
+  }
+  // flame at the opening
+  ctx.fillStyle = `rgba(255,255,220,${l.z})`;
+  ctx.beginPath(); ctx.ellipse(x, y + s * 0.62, s * 0.1 * flick, s * 0.16 * flick, 0, 0, 7); ctx.fill();
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const t = now / 1000;
+  ctx.clearRect(0, 0, W, H);
+
+  // lanterns (far ones first)
+  lanterns.sort((a, b) => a.z - b.z);
+  for (let i = lanterns.length - 1; i >= 0; i--) {
+    const l = lanterns[i];
+    l.y -= l.vy * dt;
+    if (l.y < -120) lanterns.splice(i, 1);
+  }
+  lanterns.forEach(l => drawLantern(l, t));
+
+  // smoke
+  for (let i = smoke.length - 1; i >= 0; i--) {
+    const p = smoke[i];
+    if (p.delay > 0) { p.delay -= dt; continue; }
+    p.t += dt;
+    p.x += (p.vx + Math.sin(p.t * 3) * 14) * dt;
+    p.y += p.vy * dt;
+    p.r += 9 * dt;
+    p.a -= 0.22 * dt;
+    if (p.a <= 0) { smoke.splice(i, 1); continue; }
+    ctx.fillStyle = `rgba(225,215,215,${p.a})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+  }
+
+  // confetti
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const c = confetti[i];
+    c.vy += 700 * dt;
+    c.vx *= 0.985; c.vy *= 0.985;
+    c.x += c.vx * dt + Math.sin(t * 4 + c.tilt) * 0.6;
+    c.y += c.vy * dt;
+    c.rot += c.vr * dt;
+    if (c.y > H + 30) { confetti.splice(i, 1); continue; }
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.rot);
+    ctx.scale(1, Math.cos(t * 6 + c.tilt));
+    ctx.fillStyle = c.color;
+    ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+    ctx.restore();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---------- music: a soft music-box "Happy Birthday" ---------- */
+let audio = null;
+function ensureAudio() {
+  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === 'suspended') audio.resume();
+}
+function playSong() {
+  if (!audio) return;
+  const N = { G4: 392, A4: 440, B4: 493.9, C5: 523.3, D5: 587.3, E5: 659.3, F5: 698.5, G5: 784 };
+  const song = [
+    ['G4', .75], ['G4', .25], ['A4', 1], ['G4', 1], ['C5', 1], ['B4', 2],
+    ['G4', .75], ['G4', .25], ['A4', 1], ['G4', 1], ['D5', 1], ['C5', 2],
+    ['G4', .75], ['G4', .25], ['G5', 1], ['E5', 1], ['C5', 1], ['B4', 1], ['A4', 2],
+    ['F5', .75], ['F5', .25], ['E5', 1], ['C5', 1], ['D5', 1], ['C5', 3],
+  ];
+  const beat = 0.42;
+  let time = audio.currentTime + 0.1;
+  const master = audio.createGain();
+  master.gain.value = 0.22;
+  master.connect(audio.destination);
+  for (const [n, d] of song) {
+    for (const [mult, vol] of [[1, 1], [2, .25], [3, .08]]) {   // bell-like overtones
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'sine';
+      o.frequency.value = N[n] * mult;
+      g.gain.setValueAtTime(0, time);
+      g.gain.linearRampToValueAtTime(vol, time + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, time + Math.max(0.6, d * beat * 1.6));
+      o.connect(g); g.connect(master);
+      o.start(time); o.stop(time + d * beat * 1.8 + 0.1);
+    }
+    time += d * beat;
+  }
+}
+function chime() {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = rand(900, 1300);
+  g.gain.setValueAtTime(0.08, audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.5);
+  o.connect(g); g.connect(audio.destination);
+  o.start(); o.stop(audio.currentTime + 0.5);
+}
+
+/* ---------- blowing out the candles ---------- */
+let mode = null, stream = null, analyser = null, finished = false;
+
+function litCandles() { return [...document.querySelectorAll('.candle:not(.out)')]; }
+
+function blowOut(c) {
+  if (c.classList.contains('out')) return;
+  c.classList.add('out');
+  const f = c.querySelector('.flame').getBoundingClientRect();
+  puffSmoke(f.left + f.width / 2, f.bottom - 6);
+  if (!litCandles().length) allOut();
+}
+
+function start(kind) {
+  ensureAudio();
+  mode = kind;
+  $('start').style.display = 'none';
+  $('hint').textContent = kind === 'mic'
+    ? 'Now make your wish… and blow!'
+    : 'Make your wish… then tap each candle';
+}
+
+$('tapBtn').onclick = () => start('tap');
+$('micBtn').onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    start('mic');
+    const src = audio.createMediaStreamSource(stream);
+    analyser = audio.createAnalyser();
+    analyser.fftSize = 1024;
+    src.connect(analyser);
+    $('meter').style.display = 'block';
+    listen();
+  } catch (e) {
+    start('tap');
+    $('hint').textContent = 'No microphone here, so tap the candles instead';
+  }
+};
+
+function listen() {
+  const buf = new Uint8Array(analyser.fftSize);
+  let blowTime = 0, prev = performance.now();
+  (function check(now) {
+    if (finished) return;
+    const dt = (now - prev) / 1000; prev = now;
+    analyser.getByteTimeDomainData(buf);
+    let sum = 0;
+    for (const v of buf) { const x = (v - 128) / 128; sum += x * x; }
+    const rms = Math.sqrt(sum / buf.length);
+    $('meter').firstElementChild.style.width = Math.min(100, rms * 500) + '%';
+    const blowing = rms > 0.12;
+    litCandles().forEach(c => c.classList.toggle('wobble', blowing));
+    if (blowing) {
+      blowTime += dt;
+      if (blowTime > 0.22) {
+        const lit = litCandles();
+        if (lit.length) blowOut(lit[Math.floor(Math.random() * lit.length)]);
+        blowTime = 0;
+      }
+    } else {
+      blowTime = Math.max(0, blowTime - dt);
+    }
+    requestAnimationFrame(check);
+  })(performance.now());
+}
+
+/* ---------- after the wish ---------- */
+function allOut() {
+  if (finished) return;
+  finished = true;
+  if (stream) stream.getTracks().forEach(tr => tr.stop());
+  $('meter').style.display = 'none';
+  document.body.classList.add('dark');
+  $('hint').textContent = 'Your wish is on its way…';
+  setTimeout(() => {
+    document.body.classList.remove('dark');
+    document.body.classList.add('party');
+    $('title').textContent = 'Happy Birthday';
+    $('hint').textContent = '';
+    burstConfetti();
+    playSong();
+  }, 1600);
+  setTimeout(() => $('cakeWrap').classList.add('away'), 3600);
+  setTimeout(() => {
+    $('headline').style.opacity = 0;
+    Bouquet.show();
+  }, 4400);
+  setTimeout(() => {
+    $('title').textContent = 'This is for you';
+    $('hint').textContent = 'a bouquet of pink lilies, just for you \u2014 drag to turn it';
+    $('headline').style.opacity = 1;
+  }, 5400);
+  setTimeout(() => $('letterBtn').classList.add('show'), 8000);
+}
+
+/* ---------- your letter ----------
+   Write a default letter between the backticks if you want it pre-filled.
+   Whatever you type on the page is saved in this browser automatically. */
+const DEFAULT_LETTER = `Dear me,
+
+Happy birthday, you made it to another year, and I'm proud of you.
+
+This year, I wish you a life full of happiness: the quiet kind that comes with a warm cup of tea, and the loud kind that comes with friends who make you laugh until you cry.
+
+I wish you joy in the little things: sunny mornings, fresh flowers, a good song in the car, a message from someone who loves you.
+
+I wish you peace in your heart, a calm mind, and the strength to let go of what no longer serves you.
+
+And this year, be brave. Try new things: a new place, a new hobby, a new dish, a new dream. Say yes more often. Don't be afraid to start, to fail and to start again. The best stories begin with "I'd never done this before…"
+
+Take care of yourself, be gentle with your heart, and never forget how much light you carry.
+
+Here's to a year of happiness, joy, and beautiful surprises.
+
+I love you, always.`;
+const DEFAULT_NAME = '';
+
+const letterEl = $('letter'), nameEl = $('signName');
+letterEl.value = localStorage.getItem('birthdayLetter') || DEFAULT_LETTER;
+nameEl.value = localStorage.getItem('birthdayName') ?? DEFAULT_NAME;
+let saveTimer;
+function saveLetter() {
+  localStorage.setItem('birthdayLetter', letterEl.value);
+  localStorage.setItem('birthdayName', nameEl.value);
+  $('saved').textContent = 'saved \u2713';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => $('saved').textContent = '', 1500);
+}
+letterEl.addEventListener('input', saveLetter);
+nameEl.addEventListener('input', saveLetter);
+
+$('envelope').addEventListener('click', () => {
+  const env = $('envelope');
+  if (env.classList.contains('open')) return;
+  ensureAudio(); chime();
+  env.classList.add('open');
+  setTimeout(() => { env.classList.add('gone'); $('headline').style.opacity = 0; }, 1700);
+  setTimeout(() => { $('card').classList.add('show'); setTimeout(() => letterEl.focus(), 900); }, 2000);
+});
+
+$('lanternBtn').onclick = () => {
+  chime();
+  $('card').classList.add('fly');
+  $('card').classList.remove('show');
+  $('headline').style.opacity = 1;
+  $('title').textContent = 'Happy Birthday';
+  $('hint').textContent = 'Every lantern carries a wish for you. Tap the sky to send more.';
+  for (let i = 0; i < 45; i++) setTimeout(() => addLantern(), i * 160);
+  setInterval(() => { if (lanterns.length < 60) addLantern(); }, 700);
+  document.body.addEventListener('click', e => {
+    if (e.target.closest('button')) return;
+    addLantern(e.clientX, e.clientY, rand(.7, 1));
+    chime();
+  });
+  setTimeout(() => $('replay').classList.add('show'), 4000);
+};
+
+$('letterBtn').onclick = () => {
+  chime();
+  $('letterBtn').classList.remove('show');
+  Bouquet.hide();
+  $('headline').style.opacity = 0;
+  setTimeout(() => {
+    $('title').textContent = 'One more thing...';
+    $('hint').textContent = 'a letter, from you to you';
+    $('headline').style.opacity = 1;
+    $('envelope').classList.add('in');
+  }, 1000);
+};
+
+$('replay').onclick = () => location.reload();
+
+/* ---------- 3, 2, 1 ---------- */
+function restart(node, cls) {
+  node.classList.remove(cls);
+  void node.offsetWidth;
+  node.classList.add(cls);
+}
+function tick(n) {
+  if (n === 0) {
+    $('countdown').classList.add('hide');
+    document.body.classList.add('started');
+    return;
+  }
+  $('num').textContent = n;
+  restart($('num'), 'pop');
+  restart($('ring'), 'run');
+  setTimeout(() => tick(n - 1), 1000);
+}
+window.addEventListener('load', () => setTimeout(() => tick(3), 400));
+</script>
+</body>
+</html>
