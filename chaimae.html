@@ -27,12 +27,12 @@ body {
   background: linear-gradient(180deg, var(--sky1) 0%, #ffd2df 55%, var(--sky2) 100%);
   user-select: none; -webkit-tap-highlight-color: transparent;
 }
-canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+canvas { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
 
 /* ---------- gift cover ---------- */
 #cover {
-  position: fixed; inset: 0; z-index: 20; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: radial-gradient(circle at 50% 45%, #ffe9f0, #ffc2d5 70%, #ff9fbf);
   top: 0; left: 0; width: 100%; height: 100%; border: 0; padding: 0; font: inherit; color: inherit;
   -webkit-appearance: none; appearance: none; touch-action: manipulation;
@@ -40,6 +40,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
 }
 #cover.open { opacity: 0; visibility: hidden; }
 .for, .gift, .tap { display: block; }
+.for, .gift { margin-bottom: 26px; }
 .for { font-family: 'Great Vibes', cursive; font-size: clamp(44px, 9vw, 72px); line-height: 1.05; color: var(--ink); }
 .gift { position: relative; width: 170px; height: 150px; animation: wiggle 2.4s ease-in-out infinite; }
 @keyframes wiggle { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-5deg); } 82% { transform: rotate(5deg); } 88% { transform: rotate(-3deg); } }
@@ -90,7 +91,7 @@ body.live #head { opacity: 1; transform: none; }
 }
 .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 26px rgba(163, 16, 74, .35); }
 .btn:focus-visible, .round:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-#msgBtn {
+#msgBtn { white-space: nowrap;
   position: fixed; left: 50%; bottom: max(3vh, 16px); z-index: 6; transform: translateX(-50%) translateY(20px);
   opacity: 0; pointer-events: none; transition: opacity 1s, transform 1s;
 }
@@ -106,8 +107,8 @@ body.live .round { opacity: 1; }
 
 /* ---------- message card ---------- */
 #card {
-  position: fixed; inset: 0; z-index: 15; display: flex; align-items: center; justify-content: center; padding: 18px;
-  background: rgba(255, 214, 227, .55); backdrop-filter: blur(6px);
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 15; display: flex; align-items: center; justify-content: center; padding: 18px;
+  background: rgba(255, 214, 227, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s;
 }
 #card.show { opacity: 1; visibility: visible; transition: opacity .5s; }
@@ -119,7 +120,7 @@ body.live .round { opacity: 1; }
 }
 #card.show .paper { transform: none; }
 .paper::before {
-  content: ''; position: absolute; inset: 10px; border: 1.5px dashed rgba(255, 79, 139, .35); border-radius: 12px; pointer-events: none;
+  content: ''; position: absolute; top: 10px; right: 10px; bottom: 10px; left: 10px; border: 1.5px dashed rgba(255, 79, 139, .35); border-radius: 12px; pointer-events: none;
 }
 .paper h2 { font-family: 'Great Vibes', cursive; font-weight: 400; font-size: 46px; line-height: 1.1; color: var(--ink); margin-bottom: 12px; }
 .paper p { font-weight: 500; color: #5e1733; margin-bottom: 12px; }
@@ -132,20 +133,20 @@ body.live .round { opacity: 1; }
 
 /* ---------- 3-2-1 ---------- */
 #count {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center;
   opacity: 0; pointer-events: none;
 }
 #cover.counting #count { opacity: 1; }
 #cover.counting .for, #cover.counting .gift, #cover.counting .tap { opacity: 0; visibility: hidden; animation: none; transition: opacity .4s; }
 .ringwrap { position: relative; width: 230px; height: 230px; }
-.ringwrap svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ringwrap svg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; transform: rotate(-90deg); }
 .ringwrap circle { fill: none; stroke-width: 7; }
 .rbg { stroke: rgba(163, 16, 74, .12); }
 .rfg { stroke: var(--rose); stroke-linecap: round; stroke-dasharray: 534; stroke-dashoffset: 534; }
 .rfg.run { animation: ring 1s linear forwards; }
 @keyframes ring { to { stroke-dashoffset: 0; } }
 #num {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center;
   font: 700 120px 'Quicksand', sans-serif; color: var(--ink);
 }
 #num.pop { animation: pop 1s ease-out; }
@@ -186,14 +187,15 @@ body.cake #cake { opacity: 1; pointer-events: auto; transform: translateX(-50%) 
   box-shadow: 0 2px 3px rgba(0, 0, 0, .25);
 }
 .berry::before { content: ''; position: absolute; top: -4px; left: 3px; width: 9px; height: 5px; border-radius: 50%; background: #4f9a45; }
-.candles { position: absolute; bottom: 154px; left: 50%; transform: translateX(-50%); display: flex; gap: 30px; }
+.candles { position: absolute; bottom: 154px; left: 50%; transform: translateX(-50%); display: flex; }
+.candle + .candle { margin-left: 30px; }
 .candle {
   position: relative; width: 13px; height: 50px; border-radius: 3px; cursor: pointer;
   background: repeating-linear-gradient(135deg, #fff 0 6px, #ff4f8b 6px 10px); box-shadow: inset -3px 0 4px rgba(0, 0, 0, .15);
 }
 .candle:nth-child(2) { height: 58px; margin-top: -8px; }
 .candle::before { content: ''; position: absolute; top: -7px; left: 5.5px; width: 2px; height: 8px; background: #3a2418; }
-.candle::after { content: ''; position: absolute; inset: -30px -16px -6px; }
+.candle::after { content: ''; position: absolute; top: -30px; right: -16px; bottom: -6px; left: -16px; }
 .flame {
   position: absolute; left: 50%; bottom: calc(100% + 5px); width: 14px; height: 28px; margin-left: -7px;
   border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
@@ -206,7 +208,7 @@ body.cake #cake { opacity: 1; pointer-events: auto; transform: translateX(-50%) 
 .candle.out { cursor: default; }
 #wishHint {
   position: fixed; left: 0; right: 0; bottom: max(3vh, 16px); z-index: 6; text-align: center;
-  width: fit-content; max-width: calc(100% - 140px); margin: 0 auto; padding: 9px 18px; border-radius: 30px;
+  width: -webkit-fit-content; width: fit-content; max-width: calc(100% - 140px); margin: 0 auto; padding: 9px 18px; border-radius: 30px;
   font-size: 16px; line-height: 1.35; color: var(--ink); background: rgba(255, 247, 250, .88);
   box-shadow: 0 6px 16px rgba(163, 16, 74, .18);
   opacity: 0; transition: opacity .8s; pointer-events: none;
@@ -273,7 +275,8 @@ window.onerror = function (msg, src, line, col) {
 </div>
 
 <script>
-{
+(function () {
+'use strict';
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -646,7 +649,7 @@ document.getElementById('again').addEventListener('click', () => {
   if (muted) muteBtn.click();
   playSong();
 });
-}
+})();
 </script>
 </body>
 </html>
