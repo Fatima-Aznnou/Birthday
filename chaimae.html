@@ -521,6 +521,13 @@ function playSong() {
   loopTimer = setTimeout(playSong, (SONG_BEATS + 3) * BEAT * 1000);
 }
 function startAudio() {
+  // iPhone: let the music play even when the ringer switch is on silent
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try {
+    const unlock = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
+    unlock.setAttribute('playsinline', '');
+    const p = unlock.play(); if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
   try {
     audio = new (window.AudioContext || window.webkitAudioContext)();
     master = audio.createGain(); master.gain.value = 0.22; master.connect(audio.destination);
@@ -599,6 +606,7 @@ function blowOut(c) {
   }
 }
 cover.addEventListener('click', openGift);
+cover.addEventListener('touchend', e => { e.preventDefault(); openGift(); }, { passive: false });
 cover.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGift(); } });
 
 cv.addEventListener('pointerdown', e => {
