@@ -230,6 +230,7 @@ window.onerror = function (msg, src, line, col) {
   if (e) { e.style.display = 'block'; e.textContent += 'Error: ' + msg + ' (line ' + line + ':' + col + ') '; }
 };
 </script>
+<audio id="song" src="happy-birthday.wav" preload="auto" playsinline></audio>
 <canvas id="cv"></canvas>
 
 <button type="button" id="cover" aria-label="Open your birthday gift" onclick="window.__open && window.__open()">
@@ -518,61 +519,17 @@ function tone(freq, time, len, vol, type = 'sine') {
   o.connect(g); g.connect(master);
   o.start(time); o.stop(time + len + 0.05);
 }
-/* The song is rendered once into a WAV file and played by a normal <audio> element:
-   iPhones mute Web Audio when the ringer switch is on silent, but not an <audio> element. */
+/* The song is a real audio file next to the page (happy-birthday.wav), played by an
+   <audio> element: iPhones mute Web Audio on silent, but not an <audio> element. */
 const SONG_START = 3.1;   // the 3-2-1 ticks come first, then the song
-function buildSongWav() {
-  const sr = 22050;
-  const total = SONG_START + SONG_BEATS * BEAT + 2.5;
-  const n = Math.ceil(total * sr), buf = new Float32Array(n);
-  function add(freq, t0, len, vol, harm) {
-    const s0 = Math.floor(t0 * sr), cnt = Math.floor(len * sr);
-    for (let i = 0; i < cnt && s0 + i < n; i++) {
-      const t = i / sr, env = Math.min(1, t / 0.01) * Math.exp(-t * 4 / len);
-      let v = 0;
-      for (let k = 0; k < harm.length; k++) v += harm[k][1] * Math.sin(6.283185307 * freq * harm[k][0] * t);
-      buf[s0 + i] += vol * env * v;
-    }
-  }
-  const tick = [[1, 1], [2, .2]];
-  add(523.3, 0, .35, .5, tick); add(523.3, 1, .35, .5, tick); add(784, 2, .45, .5, tick);
-  let time = SONG_START;
-  for (const [nt, d] of SONG) {
-    add(F[nt], time, Math.max(.7, d * BEAT * 1.7), .5, [[1, 1], [2, .25], [3, .08]]);
-    time += d * BEAT;
-  }
-  for (const [b, nt] of BASS) add(F[nt], SONG_START + b * BEAT, BEAT * 2.6, .3, [[1, 1], [2, .15], [3, .05]]);
-  let peak = 0;
-  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(buf[i]));
-  const gain = 0.85 / (peak || 1);
-  const ab = new ArrayBuffer(44 + n * 2), dv = new DataView(ab);
-  const str = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
-  str(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
-  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
-  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
-  str(36, 'data'); dv.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i] * gain)) * 32767, true);
-  // data: URL (works on older iPhones, where blob: audio can fail)
-  const bytes = new Uint8Array(ab);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return 'data:audio/wav;base64,' + btoa(bin);
-}
-let music = null;
-try {
-  music = new Audio(buildSongWav());
-  music.preload = 'auto';
-  music.setAttribute('playsinline', '');
-  music.addEventListener('ended', () => {     // loop the song (without the 3-2-1)
-    music.currentTime = SONG_START - 0.1;
-    const p = music.play(); if (p && p.catch) p.catch(() => {});
-  });
-} catch (e) { music = null; }
+const music = document.getElementById('song');
+music.addEventListener('ended', () => playMusic(SONG_START - 0.1));   // loop without the 3-2-1
 function playMusic(from) {
-  if (!music) return;
+  // older iPhones throw if currentTime is set before the file has loaded
+  try { if (from > 0 || music.readyState > 0) music.currentTime = from; } catch (e) {}
   try {
-    music.currentTime = from;
-    const p = music.play(); if (p && p.catch) p.catch(() => {});
+    const p = music.play();
+    if (p && p.catch) p.catch(() => {});
   } catch (e) {}
 }
 function startAudio() {
@@ -663,8 +620,15 @@ cv.addEventListener('pointerdown', e => {
 
 const muteBtn = document.getElementById('mute');
 muteBtn.addEventListener('click', () => {
+  if (music.paused) {            // music never started (or was blocked): this tap starts it
+    muted = false; music.muted = false;
+    if (master) master.gain.value = 0.22;
+    muteBtn.classList.remove('off');
+    playMusic(SONG_START - 0.1);
+    return;
+  }
   muted = !muted;
-  if (music) music.muted = muted;
+  music.muted = muted;
   if (master) master.gain.value = muted ? 0 : 0.22;
   muteBtn.classList.toggle('off', muted);
   muteBtn.setAttribute('aria-label', muted ? 'Turn music on' : 'Turn music off');
