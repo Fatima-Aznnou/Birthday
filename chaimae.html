@@ -34,9 +34,12 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
   position: fixed; inset: 0; z-index: 20; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
   background: radial-gradient(circle at 50% 45%, #ffe9f0, #ffc2d5 70%, #ff9fbf);
+  top: 0; left: 0; width: 100%; height: 100%; border: 0; padding: 0; font: inherit; color: inherit;
+  -webkit-appearance: none; appearance: none; touch-action: manipulation;
   transition: opacity 1s .5s, visibility 0s 1.5s;
 }
 #cover.open { opacity: 0; visibility: hidden; }
+.for, .gift, .tap { display: block; }
 .for { font-family: 'Great Vibes', cursive; font-size: clamp(44px, 9vw, 72px); line-height: 1.05; color: var(--ink); }
 .gift { position: relative; width: 170px; height: 150px; animation: wiggle 2.4s ease-in-out infinite; }
 @keyframes wiggle { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-5deg); } 82% { transform: rotate(5deg); } 88% { transform: rotate(-3deg); } }
@@ -218,19 +221,26 @@ body.ready #wishHint { opacity: 0; }
 </head>
 <body>
 
+<div id="err" style="position:fixed;left:8px;right:8px;top:8px;z-index:99;font:12px/1.4 monospace;color:#7a0030;background:#fff;border-radius:8px;padding:6px 8px;display:none"></div>
+<script>
+window.onerror = function (msg, src, line, col) {
+  var e = document.getElementById('err');
+  if (e) { e.style.display = 'block'; e.textContent += 'Error: ' + msg + ' (line ' + line + ':' + col + ') '; }
+};
+</script>
 <canvas id="cv"></canvas>
 
-<div id="cover" role="button" tabindex="0" aria-label="Open your birthday gift">
-  <div class="for">For Chaimaa</div>
-  <div class="gift"><div class="box"></div><div class="lid"><div class="bow"></div></div></div>
-  <div class="tap">tap the gift to open it</div>
+<button type="button" id="cover" aria-label="Open your birthday gift" onclick="window.__open && window.__open()">
+  <span class="for">For Chaimaa</span>
+  <span class="gift"><span class="box"></span><span class="lid"><span class="bow"></span></span></span>
+  <span class="tap">tap the gift to open it</span>
   <div id="count">
     <div class="ringwrap">
       <svg viewBox="0 0 200 200"><circle class="rbg" cx="100" cy="100" r="85"/><circle class="rfg" id="ring" cx="100" cy="100" r="85"/></svg>
       <div id="num">3</div>
     </div>
   </div>
-</div>
+</button>
 
 <div id="cake">
   <div class="plate"></div>
@@ -546,7 +556,7 @@ function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.cl
 function openGift() {
   if (opened) return;
   opened = true;
-  startAudio();
+  try { startAudio(); } catch (e) { audio = null; }
   cover.classList.add('counting');
   const num = document.getElementById('num'), ring = document.getElementById('ring');
   let n = 3;
@@ -554,14 +564,14 @@ function openGift() {
     if (n === 0) return reveal();
     num.textContent = n;
     restart(num, 'pop'); restart(ring, 'run');
-    if (audio && !muted) tone(n === 1 ? 784 : 523.3, audio.currentTime, 0.35, 0.35);
+    try { if (audio && !muted) tone(n === 1 ? 784 : 523.3, audio.currentTime, 0.35, 0.35); } catch (e) {}
     n--;
     setTimeout(tick, 1000);
   })();
 }
 function reveal() {
   cover.classList.add('open');
-  playSong();
+  try { playSong(); } catch (e) {}
   burst(W / 2, H * 0.45);
   start = performance.now();
   document.body.classList.add('live');
@@ -605,9 +615,8 @@ function blowOut(c) {
     setTimeout(() => document.body.classList.add('ready'), 3500);
   }
 }
-cover.addEventListener('click', openGift);
+window.__open = openGift;
 cover.addEventListener('touchend', e => { e.preventDefault(); openGift(); }, { passive: false });
-cover.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGift(); } });
 
 cv.addEventListener('pointerdown', e => {
   for (let i = 0; i < 7; i++) addHeart(e.clientX + rand(-20, 20), e.clientY + rand(-10, 10), rand(8, 16));
